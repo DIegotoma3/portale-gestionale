@@ -7,6 +7,8 @@ export default function Riprezzamenti({ permission = 'view' }) {
   const [repricings, setRepricings] = useState([]);
   const [archivedRepricings, setArchivedRepricings] = useState([]);
   const [handlerFilter, setHandlerFilter] = useState('TUTTI');
+  const [yearFilter, setYearFilter] = useState('');
+const [monthFilter, setMonthFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -217,6 +219,20 @@ async function saveRepricing(e) {
   await loadData();
   setSaving(false);
 }
+const matchesDateFilters = item => {
+  const date = String(item.repricing_date || '');
+
+  const itemYear = date.substring(0, 4);
+  const itemMonth = date.substring(5, 7);
+
+  const matchesYear =
+    !yearFilter || itemYear === yearFilter;
+
+  const matchesMonth =
+    !monthFilter || itemMonth === monthFilter;
+
+  return matchesYear && matchesMonth;
+};
 const filteredRepricings = repricings.filter(item => {
   const matchesHandler =
     handlerFilter === 'TUTTI' || item.handler === handlerFilter;
@@ -234,7 +250,7 @@ const filteredRepricings = repricings.filter(item => {
     String(value || '').toLowerCase().includes(search)
   );
 
-  return matchesHandler && matchesSearch;
+ return matchesHandler && matchesSearch && matchesDateFilters(item);
 });
 
 const filteredArchivedRepricings = archivedRepricings.filter(item => {
@@ -255,7 +271,7 @@ const filteredArchivedRepricings = archivedRepricings.filter(item => {
     String(value || '').toLowerCase().includes(search)
   );
 
-  return matchesHandler && matchesSearch;
+  return matchesHandler && matchesSearch && matchesDateFilters(item);
 });
 
   const allRepricingsForTotals = [
@@ -264,8 +280,10 @@ const filteredArchivedRepricings = archivedRepricings.filter(item => {
   ];
 
   const filteredAllRepricings = allRepricingsForTotals.filter(item =>
-    handlerFilter === 'TUTTI' || item.handler === handlerFilter
-  );
+  (handlerFilter === 'TUTTI' ||
+    item.handler?.toUpperCase() === handlerFilter) &&
+  matchesDateFilters(item)
+);
 
   const totalRepricing = filteredAllRepricings.reduce(
     (sum, item) => sum + Number(item.repricing_amount || 0), 0
@@ -278,9 +296,11 @@ const filteredArchivedRepricings = archivedRepricings.filter(item => {
   const totalMargin = totalRepricing - totalRecognized;
 
   const handlerTotals = ['VIGORITO', 'CERRA'].map(handler => {
-    const items = allRepricingsForTotals.filter(
-      item => item.handler?.toUpperCase() === handler
-    );
+   const items = allRepricingsForTotals.filter(
+  item =>
+    item.handler?.toUpperCase() === handler &&
+    matchesDateFilters(item)
+);
 
     const repricing = items.reduce(
       (sum, item) => sum + Number(item.repricing_amount || 0), 0
@@ -314,6 +334,31 @@ const filteredArchivedRepricings = archivedRepricings.filter(item => {
   ].sort((a, b) =>
     new Date(b.repricing_date) - new Date(a.repricing_date)
   );
+    const availableYears = [...new Set(
+    [...repricings, ...archivedRepricings]
+      .map(item =>
+        String(item.repricing_date || '').substring(0, 4)
+      )
+      .filter(year => /^\d{4}$/.test(year))
+  )].sort((a, b) => b.localeCompare(a));
+    const customerTotals = Object.values(
+    unifiedRepricings.reduce((acc, item) => {
+      const customer = item.displayCustomer || '-';
+
+      if (!acc[customer]) {
+        acc[customer] = {
+          customer,
+          total: 0,
+          count: 0
+        };
+      }
+
+      acc[customer].total += Number(item.repricing_amount || 0);
+      acc[customer].count += 1;
+
+      return acc;
+    }, {})
+  ).sort((a, b) => b.total - a.total);
   return (
     <div style={{
       background: '#ffffff',
@@ -362,6 +407,52 @@ const filteredArchivedRepricings = archivedRepricings.filter(item => {
     <option value="VIGORITO">VIGORITO</option>
     <option value="CERRA">CERRA</option>
   </select>
+
+  <strong>FILTRA PER ANNO:</strong>
+
+  <select
+    value={yearFilter}
+    onChange={e => setYearFilter(e.target.value)}
+    style={{
+      padding: 10,
+      border: '1px solid #cbd5e1',
+      borderRadius: 6,
+      minWidth: 150
+    }}
+  >
+    <option value="">TUTTI GLI ANNI</option>
+    {availableYears.map(year => (
+      <option key={year} value={year}>{year}</option>
+    ))}
+  </select>
+
+  <strong>FILTRA PER MESE:</strong>
+
+  <select
+    value={monthFilter}
+    onChange={e => setMonthFilter(e.target.value)}
+    style={{
+      padding: 10,
+      border: '1px solid #cbd5e1',
+      borderRadius: 6,
+      minWidth: 160
+    }}
+  >
+    <option value="">TUTTI I MESI</option>
+    <option value="01">GENNAIO</option>
+    <option value="02">FEBBRAIO</option>
+    <option value="03">MARZO</option>
+    <option value="04">APRILE</option>
+    <option value="05">MAGGIO</option>
+    <option value="06">GIUGNO</option>
+    <option value="07">LUGLIO</option>
+    <option value="08">AGOSTO</option>
+    <option value="09">SETTEMBRE</option>
+    <option value="10">OTTOBRE</option>
+    <option value="11">NOVEMBRE</option>
+    <option value="12">DICEMBRE</option>
+  </select>
+
 </div>
 <div style={{
   display: 'grid',
@@ -465,9 +556,71 @@ const filteredArchivedRepricings = archivedRepricings.filter(item => {
     </div>
   ))}
 </div>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+
+<div style={{
+  marginTop: 30,
+  marginBottom: 25,
+  padding: 20,
+  background: '#ffffff',
+  border: '1px solid #e2e8f0',
+  borderRadius: 10
+}}>
+  <h2 style={{ marginTop: 0 }}>
+    CLASSIFICA RIPREZZAMENTI PER CLIENTE
+  </h2>
+
+  <div style={{ overflowX: 'auto' }}>
+    <table style={{
+      width: '100%',
+      borderCollapse: 'collapse',
+      textAlign: 'left'
+    }}>
+      <thead>
+        <tr style={{ background: '#f1f5f9' }}>
+          <th style={{ padding: 12 }}>POSIZIONE</th>
+          <th style={{ padding: 12 }}>CLIENTE</th>
+          <th style={{ padding: 12 }}>RIPREZZAMENTI</th>
+          <th style={{ padding: 12 }}>TOTALE EURO</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {customerTotals.map((item, index) => (
+          <tr key={item.customer} style={{
+            borderBottom: '1px solid #e2e8f0'
+          }}>
+            <td style={{ padding: 12 }}>{index + 1}</td>
+            <td style={{ padding: 12, fontWeight: 600 }}>
+              {item.customer}
+            </td>
+            <td style={{ padding: 12 }}>{item.count}</td>
+            <td style={{ padding: 12, fontWeight: 700 }}>
+              {item.total.toLocaleString('it-IT', {
+                style: 'currency',
+                currency: 'EUR'
+              })}
+            </td>
+          </tr>
+        ))}
+
+        {customerTotals.length === 0 && (
+          <tr>
+            <td colSpan="4" style={{
+              padding: 15,
+              textAlign: 'center'
+            }}>
+              Nessun riprezzamento presente nel periodo selezionato.
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div style={{
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
             gap: 15
           }}>
             <div style={{ padding: 18, background: '#f1f5f9', borderRadius: 8 }}>
