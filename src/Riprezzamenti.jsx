@@ -557,7 +557,6 @@ const filteredArchivedRepricings = archivedRepricings.filter(item => {
   ))}
 </div>
 
-
 <div style={{
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
@@ -1072,6 +1071,67 @@ const filteredArchivedRepricings = archivedRepricings.filter(item => {
     </div>
   )}
 </div>
+<div style={{
+  marginTop: 30,
+  marginBottom: 25,
+  padding: 20,
+  background: '#ffffff',
+  border: '1px solid #e2e8f0',
+  borderRadius: 10
+}}>
+  <h2 style={{ marginTop: 0 }}>
+    CLASSIFICA RIPREZZAMENTI PER CLIENTE
+  </h2>
+
+  <div style={{ overflowX: 'auto' }}>
+    <table style={{
+      width: '100%',
+      borderCollapse: 'collapse',
+      textAlign: 'left'
+    }}>
+      <thead>
+        <tr style={{ background: '#f1f5f9' }}>
+          <th style={{ padding: 12 }}>POSIZIONE</th>
+          <th style={{ padding: 12 }}>CLIENTE</th>
+          <th style={{ padding: 12 }}>RIPREZZAMENTI</th>
+          <th style={{ padding: 12 }}>TOTALE EURO</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {customerTotals.map((item, index) => (
+          <tr key={item.customer} style={{
+            borderBottom: '1px solid #e2e8f0'
+          }}>
+            <td style={{ padding: 12 }}>{index + 1}</td>
+            <td style={{ padding: 12, fontWeight: 600 }}>
+              {item.customer}
+            </td>
+            <td style={{ padding: 12 }}>{item.count}</td>
+            <td style={{ padding: 12, fontWeight: 700 }}>
+              {item.total.toLocaleString('it-IT', {
+                style: 'currency',
+                currency: 'EUR'
+              })}
+            </td>
+          </tr>
+        ))}
+
+        {customerTotals.length === 0 && (
+          <tr>
+            <td colSpan="4" style={{
+              padding: 15,
+              textAlign: 'center'
+            }}>
+              Nessun riprezzamento presente nel periodo selezionato.
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  </div>
+</div>
+QUESTO?
 {selectedRepricing && (
   <div style={{
     position: 'fixed',
