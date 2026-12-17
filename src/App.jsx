@@ -7,7 +7,7 @@ import Preventivi from './Preventivi.jsx';
 import Riprezzamenti from './Riprezzamenti.jsx';
 import './SellIn.css';
 import Anagrafiche from './Anagrafiche.jsx';
-
+import Trasporto from './Trasporto.jsx';
 const apps = [
   ['sell_in', 'SELL IN', 'Ordini e vendite'],
   ['fatturazione', 'FATTURAZIONE CLIENTI', 'Documenti e fatture'],
@@ -366,6 +366,11 @@ async function createCollaborator(e) {
     <Anagrafiche permission={admin ? 'full' : (perms.anagrafiche || 'none')} />
   </section>
 )}
+{page === 'trasporto' && (
+  <section className="sellin-section">
+    <Trasporto permission={admin ? 'full' : (perms.trasporto || 'none')} />
+  </section>
+)}
 
 {page !== 'home' &&
 page !== 'riprezzamenti' &&
@@ -373,7 +378,8 @@ page !== 'riprezzamenti' &&
  page !== 'sell_in' &&
  page !== 'fatturazione' &&
  page !== 'visite' &&
-page !== 'anagrafiche' && (
+page !== 'anagrafiche' &&
+page !== 'trasporto' && (
   <section className="card">
     <h1>{apps.find(a => a[0] === page)?.[1]}</h1>
     <p>
