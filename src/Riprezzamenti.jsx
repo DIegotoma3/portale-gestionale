@@ -472,7 +472,7 @@ const filteredArchivedRepricings = archivedRepricings.filter(item => {
           }}>
             <div style={{ padding: 18, background: '#f1f5f9', borderRadius: 8 }}>
               <small>RIPREZZAMENTI REGISTRATI</small>
-              <h2>{repricings.length}</h2>
+              <h2>{repricings.length + archivedRepricings.length}</h2>
             </div>
 
             <div style={{ padding: 18, background: '#f1f5f9', borderRadius: 8 }}>
