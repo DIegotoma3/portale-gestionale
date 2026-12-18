@@ -124,7 +124,34 @@ async function saveCustomer(e) {
 
   setSavingCustomer(false);
 }
+async function deleteCustomer(customer) {
+  const confirmed = window.confirm(
+    `ATTENZIONE!\n\nVuoi eliminare definitivamente il cliente "${customer.company_name}"?\n\nL'operazione è consentita soltanto se non esistono dati collegati.\n\nConfermi?`
+  );
 
+  if (!confirmed) return;
+
+  const { error } = await supabase
+    .from('customers')
+    .delete()
+    .eq('id', customer.id);
+
+  if (error) {
+    if (error.code === '23503') {
+      alert(
+        `Impossibile eliminare "${customer.company_name}".\n\nIl cliente ha ancora dati collegati (fatture, visite, ordini, sedi, referenti o altri documenti).\n\nNessun dato è stato eliminato.`
+      );
+    } else {
+      alert('Errore durante l’eliminazione: ' + error.message);
+    }
+
+    return;
+  }
+
+  alert('Cliente eliminato correttamente.');
+
+  await loadData();
+}
   useEffect(() => {
     loadData();
   }, []);
@@ -370,22 +397,44 @@ async function saveCustomer(e) {
           <td>{customer.vat_number || '-'}</td>
           <td>{customer.main_email || '-'}</td>
           <td>{customer.main_phone || '-'}</td>
-          <td>
-  {canEdit && (
-    <button
-      onClick={() => editCustomer(customer)}
-      style={{
-        padding: '6px 12px',
-        background: '#2563eb',
-        color: '#ffffff',
-        border: 'none',
-        borderRadius: 6,
-        cursor: 'pointer'
-      }}
-    >
-      MODIFICA
-    </button>
-  )}
+<td>
+  <div style={{
+    display: 'flex',
+    gap: 8,
+    flexWrap: 'wrap'
+  }}>
+    {canEdit && (
+      <button
+        onClick={() => editCustomer(customer)}
+        style={{
+          padding: '6px 12px',
+          background: '#2563eb',
+          color: '#ffffff',
+          border: 'none',
+          borderRadius: 6,
+          cursor: 'pointer'
+        }}
+      >
+        MODIFICA
+      </button>
+    )}
+
+    {permission === 'full' && (
+      <button
+        onClick={() => deleteCustomer(customer)}
+        style={{
+          padding: '6px 12px',
+          background: '#dc2626',
+          color: '#ffffff',
+          border: 'none',
+          borderRadius: 6,
+          cursor: 'pointer'
+        }}
+      >
+        ELIMINA
+      </button>
+    )}
+  </div>
 </td>
         </tr>
       ))}

@@ -676,11 +676,18 @@ const filteredArchivedRepricings = archivedRepricings.filter(item => {
       <label>
         ORDINE SELL IN *
         <select
-          value={form.sell_in_order_id}
-          onChange={e => handleOrderChange(e.target.value)}
-          required
-          style={{ width: '100%', padding: 10, marginTop: 6 }}
-        >
+  value={form.sell_in_order_id}
+  onChange={e => handleOrderChange(e.target.value)}
+  required
+  disabled={!!editingId}
+  style={{
+    width: '100%',
+    padding: 10,
+    marginTop: 6,
+    background: editingId ? '#f1f5f9' : '#ffffff',
+    cursor: editingId ? 'not-allowed' : 'pointer'
+  }}
+>
           <option value="">Seleziona ordine</option>
           {orders.map(order => (
             <option key={order.id} value={order.id}>

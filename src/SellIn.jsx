@@ -380,27 +380,31 @@ const averageDailyOrder = activeOrderDays > 0
   <small>ORDINI APERTI</small>
   <b>
     {orders.filter(o =>
-      ['open', 'partially_cancelled'].includes(statusOf(o))
+      ['open', 'partially_cancelled', 'partially_invoiced'].includes(statusOf(o))
     ).length}
   </b>
- <div style={{
-  display: 'block',
-  marginTop: 8,
-  fontSize: 14,
-  fontWeight: 600,
-  color: '#475569'
-}}>
-  IMPORTO: {euro(
-    orders
-      .filter(o =>
-        ['open', 'partially_cancelled'].includes(statusOf(o))
-      )
-      .reduce((sum, o) => sum + effective(o), 0)
-  )}
-</div>
-</div>
-```
+  <div style={{
+    display: 'block',
+    marginTop: 8,
+    fontSize: 14,
+    fontWeight: 600,
+    color: '#475569'
+  }}>
+    IMPORTO: {euro(
+      orders
+        .filter(o =>
+          ['open', 'partially_cancelled', 'partially_invoiced'].includes(statusOf(o))
+        )
+        .reduce((sum, o) => {
+          if (statusOf(o) === 'partially_invoiced') {
+            return sum + Math.max(0, effective(o) - invoiced(o));
+          }
+          return sum + effective(o);
+        }, 0)
+    )}
   </div>
+</div>
+</div>
 
   <div className="si-panel">
     <h3>Ordini recenti</h3>

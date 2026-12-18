@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { configured, supabase } from './supabase';
 import SellIn from './SellIn.jsx';
 import Fatturazione from './Fatturazione.jsx';
@@ -23,7 +23,22 @@ export default function App() {
   const [session, S] = useState(null);
   const [profile, P] = useState(null);
   const [perms, Q] = useState({});
-  const [page, G] = useState('home');
+  const [page, setPage] = useState('home');
+  const pageHistory = useRef([]);
+const isHandlingBack = useRef(false);
+function G(nextPage) {
+  if (nextPage === page) return;
+
+  pageHistory.current.push(page);
+
+  window.history.pushState(
+    { portalPage: nextPage },
+    '',
+    window.location.href
+  );
+
+  setPage(nextPage);
+}
   const [email, E] = useState('');
   const [password, W] = useState('');
   const [error, X] = useState('');
@@ -92,6 +107,18 @@ const [creating, setCreating] = useState(false);
       Q(m);
     })();
   }, [session]);
+    useEffect(() => {
+    function handleBack(event) {
+      const previousPage = event.state?.portalPage || 'home';
+      setPage(previousPage);
+    }
+
+    window.addEventListener('popstate', handleBack);
+
+    return () => {
+      window.removeEventListener('popstate', handleBack);
+    };
+  }, []);
 
   if (!configured) {
     return (
@@ -298,16 +325,64 @@ async function createCollaborator(e) {
       </aside>
 
       <main>
-        <header>
-          <small>AREA AZIENDALE</small>
-          <h2>
-            {page === 'home'
-              ? 'Dashboard'
-              : page === 'users'
-                ? 'Gestione utenti'
-                : apps.find(a => a[0] === page)?.[1]}
-          </h2>
-        </header>
+       <header>
+  <div style={{
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 12
+  }}>
+    <div>
+      <small>AREA AZIENDALE</small>
+      <h2>
+        {page === 'home'
+          ? 'Dashboard'
+          : page === 'users'
+            ? 'Gestione utenti'
+            : apps.find(a => a[0] === page)?.[1]}
+      </h2>
+    </div>
+
+    <div style={{
+      display: 'flex',
+      gap: 8,
+      alignItems: 'center'
+    }}>
+      <button
+        onClick={() => window.history.back()}
+        disabled={page === 'home'}
+        style={{
+          padding: '10px 14px',
+          background: page === 'home' ? '#e5e7eb' : '#214f82',
+          color: page === 'home' ? '#9ca3af' : '#ffffff',
+          border: 0,
+          borderRadius: 8,
+          fontSize: 12,
+          fontWeight: 'bold',
+          cursor: page === 'home' ? 'not-allowed' : 'pointer'
+        }}
+      >
+        ← INDIETRO
+      </button>
+
+      <button
+        onClick={() => G('home')}
+        style={{
+          padding: '10px 14px',
+          background: '#eaf2fa',
+          color: '#214f82',
+          border: 0,
+          borderRadius: 8,
+          fontSize: 12,
+          fontWeight: 'bold'
+        }}
+      >
+        ⌂ HOME
+      </button>
+    </div>
+  </div>
+</header>
 
         {page === 'home' && (
           <section>

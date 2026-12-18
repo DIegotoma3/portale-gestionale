@@ -239,76 +239,76 @@ async function sendQuoteEmail() {
       });
     }
 
-    const response = await fetch('http://127.0.0.1:4179/send-quote', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        to: recipient,
-        subject: `Preventivo ${form.quote_number} - ${customer?.company_name || ''}`,
-        body:
-          `Gentile Cliente,\n\n` +
-          `con la presente siamo lieti di trasmetterVi il preventivo ` +
-          `${form.quote_number}.\n\n` +
-          `Restiamo a disposizione per qualsiasi chiarimento o ulteriore informazione.\n\n` +
-          `Cordiali saluti`,
-        attachments
-      })
-    });
+      const response = await fetch('http://127.0.0.1:4179/send-quote', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          to: recipient,
+          subject: `Preventivo ${form.quote_number} - ${customer?.company_name || ''}`,
+          body:
+            `Gentile Cliente,\n\n` +
+            `con la presente siamo lieti di trasmetterVi il preventivo ` +
+            `${form.quote_number}.\n\n` +
+            `Restiamo a disposizione per qualsiasi chiarimento o ulteriore informazione.\n\n` +
+            `Cordiali saluti`,
+          attachments
+        })
+      });
 
-    const result = await response.json();
+      const result = await response.json();
 
-    if (!response.ok) {
-      throw new Error(result.error || 'Errore durante l’apertura di Outlook.');
+      if (!response.ok) {
+        throw new Error(result.error || 'Errore durante l’apertura di Outlook.');
+      }
+
+      alert('Email preparata correttamente in Outlook!');
+
+    } catch (error) {
+    setFormError(error.message);
+  }
+  }
+  async function openQuoteAttachment(attachment) {
+    const { data, error } = await supabase.storage
+      .from('gestionale-documenti')
+      .createSignedUrl(attachment.storage_path, 60);
+
+    if (error) {
+      setError(error.message);
+      return;
     }
 
-    alert('Email preparata correttamente in Outlook!');
-
-  } catch (error) {
-  setFormError(error.message);
-}
-}
-async function openQuoteAttachment(attachment) {
-  const { data, error } = await supabase.storage
-    .from('gestionale-documenti')
-    .createSignedUrl(attachment.storage_path, 60);
-
-  if (error) {
-    setError(error.message);
-    return;
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
   }
 
-  window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
-}
+  async function deleteQuoteAttachment(attachment) {
+    const confirmed = window.confirm(
+      `Vuoi eliminare il PDF "${attachment.file_name}"?`
+    );
 
-async function deleteQuoteAttachment(attachment) {
-  const confirmed = window.confirm(
-    `Vuoi eliminare il PDF "${attachment.file_name}"?`
-  );
+    if (!confirmed) return;
 
-  if (!confirmed) return;
+    setError('');
 
-  setError('');
+    const { error: storageError } = await supabase.storage
+      .from('gestionale-documenti')
+      .remove([attachment.storage_path]);
 
-  const { error: storageError } = await supabase.storage
-    .from('gestionale-documenti')
-    .remove([attachment.storage_path]);
+    if (storageError) {
+      setError(storageError.message);
+      return;
+    }
 
-  if (storageError) {
-    setError(storageError.message);
-    return;
-  }
+    const { error: deleteError } = await supabase
+      .from('attachments')
+      .delete()
+      .eq('id', attachment.id);
 
-  const { error: deleteError } = await supabase
-    .from('attachments')
-    .delete()
-    .eq('id', attachment.id);
-
-  if (deleteError) {
-    setError(deleteError.message);
-    return;
-  }
+    if (deleteError) {
+      setError(deleteError.message);
+      return;
+    }
 
   await loadQuoteAttachments(attachment.entity_id);
 
@@ -1211,7 +1211,21 @@ if (selectedReport === 'department_officina') {
   return quote.department === 'OFFICINA';
 }
 
-return true;
+  return true;
+}).sort((a, b) => {
+  const dateComparison = String(b.quote_date || '').localeCompare(
+    String(a.quote_date || '')
+  );
+
+  if (dateComparison !== 0) {
+    return dateComparison;
+  }
+
+  return String(b.quote_number || '').localeCompare(
+    String(a.quote_number || ''),
+    'it',
+    { numeric: true, sensitivity: 'base' }
+  );
 });
       console.log('PERMESSO PREVENTIVI:', permission);
 console.log('CAN EDIT:', canEdit);
